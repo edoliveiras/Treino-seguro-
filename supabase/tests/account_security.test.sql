@@ -84,7 +84,7 @@ grant execute on function auth.uid(), auth.role(), auth.jwt() to anon, authentic
 \ir ../migrations/20261122174553_require_active_verified_admin_for_account_actions.sql
 \ir ../migrations/20261122175003_require_active_verified_admin_for_training_access.sql
 \ir ../migrations/20261124172610_require_active_verified_admin_for_profile_directory.sql
-\ir ../migrations/20261201170000_move_admin_helper_to_private_schema.sql
+\ir ../migrations/20261201174640_move_admin_helper_to_private_schema.sql
 -- The admin helper is internal, not an RPC in the exposed public schema.
 do $private_admin_helper$
 begin

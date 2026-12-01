@@ -64,10 +64,10 @@ grant execute on function auth.uid(), auth.role(), auth.jwt() to anon, authentic
 \ir ../migrations/20261108154504_rls_performance_and_fk_indexes.sql
 \ir ../migrations/20261108154727_health_records_delete_for_suspended_accounts.sql
 \ir ../migrations/20261108155740_secure_first_admin_bootstrap.sql
-\ir ../migrations/20261109180703_phone_contact_only.sql
 \ir ../migrations/20261109180059_training_programs_and_assignments.sql
 \ir ../migrations/20261109180115_admin_remove_workout_assignment.sql
 \ir ../migrations/20261109180541_atomic_workout_assignment.sql
+\ir ../migrations/20261109180703_phone_contact_only.sql
 \ir ../migrations/20261109180708_rebuild_admin_account_directory.sql
 \ir ../migrations/20261109180733_training_rpc_invoker_security.sql
 \ir ../migrations/20261109180958_training_rls_and_index_tuning.sql

@@ -84,6 +84,39 @@ grant execute on function auth.uid(), auth.role(), auth.jwt() to anon, authentic
 \ir ../migrations/20261122174553_require_active_verified_admin_for_account_actions.sql
 \ir ../migrations/20261122175003_require_active_verified_admin_for_training_access.sql
 \ir ../migrations/20261124172610_require_active_verified_admin_for_profile_directory.sql
+\ir ../migrations/20261201170000_move_admin_helper_to_private_schema.sql
+-- The admin helper is internal, not an RPC in the exposed public schema.
+do $private_admin_helper$
+begin
+  if to_regprocedure('public.is_treino_admin()') is not null then
+    raise exception 'admin_helper_still_exposed_in_public';
+  end if;
+  if to_regprocedure('private.is_treino_admin()') is null then
+    raise exception 'private_admin_helper_missing';
+  end if;
+  if has_schema_privilege('anon','private','USAGE') then
+    raise exception 'anon_can_use_private_schema';
+  end if;
+  if not has_schema_privilege('authenticated','private','USAGE') then
+    raise exception 'authenticated_cannot_use_private_schema_for_rls';
+  end if;
+  if has_function_privilege('anon','private.is_treino_admin()','EXECUTE') then
+    raise exception 'anon_can_execute_private_admin_helper';
+  end if;
+  if not has_function_privilege('authenticated','private.is_treino_admin()','EXECUTE') then
+    raise exception 'authenticated_cannot_execute_private_admin_helper';
+  end if;
+  if exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname in ('admin_assign_workout_plan','admin_remove_workout_assignment','admin_save_workout_plan')
+      and p.prosrc ilike '%public.is_treino_admin%'
+  ) then
+    raise exception 'training_admin_rpc_still_uses_public_helper';
+  end if;
+end;
+$private_admin_helper$;
+
 
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
 ('00000000-0000-4000-8000-000000000001','adult1@example.test',now(),
@@ -417,7 +450,7 @@ do $suspended_admin_training_denied$
 declare
   v_denied boolean := false;
 begin
-  if public.is_treino_admin() then
+  if private.is_treino_admin() then
     raise exception 'suspended_admin_still_has_admin_flag';
   end if;
   if (select count(*) from public.workout_plans) <> 0 then
@@ -464,7 +497,7 @@ do $suspended_admin_profile_directory$
 declare
   v_count integer;
 begin
-  if public.is_treino_admin() then
+  if private.is_treino_admin() then
     raise exception 'suspended_admin_still_has_admin_flag';
   end if;
   select count(*) into v_count from public.profiles;
@@ -492,7 +525,7 @@ do $unverified_admin_profile_directory$
 declare
   v_count integer;
 begin
-  if public.is_treino_admin() then
+  if private.is_treino_admin() then
     raise exception 'unverified_admin_still_has_admin_flag';
   end if;
   select count(*) into v_count from public.admin_account_directory;
